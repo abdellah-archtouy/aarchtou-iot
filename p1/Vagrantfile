@@ -1,0 +1,32 @@
+# -*- mode: ruby -*-
+require "securerandom"
+
+arm_host = RUBY_PLATFORM.match?(/arm64|aarch64/)
+
+token_file = File.expand_path("confs/token", __dir__)
+unless File.exist?(token_file)
+  File.open(token_file, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+    file.puts(SecureRandom.hex(32))
+  end
+end
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/debian-13"
+  config.vm.box_architecture = arm_host ? "arm64" : "amd64"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  { "aarchtouS" => "192.168.56.110", "aarchtouSW" => "192.168.56.111" }.each do |name, ip|
+    config.vm.define name do |node|
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: ip
+      node.vm.provider "virtualbox" do |vb|
+        vb.name = arm_host ? "#{name}-arm64" : name
+        vb.cpus = 1
+        vb.memory = 1024
+      end
+      # Upload the same token to each guest without relying on reverse rsync.
+      node.vm.provision "file", source: token_file, destination: "/tmp/iot-k3s-token"
+      node.vm.provision "shell", path: name == "aarchtouS" ? "scripts/server.sh" : "scripts/worker.sh"
+    end
+  end
+end
