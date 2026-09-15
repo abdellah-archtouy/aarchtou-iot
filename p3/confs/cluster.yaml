@@ -1,0 +1,22 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: iot
+servers: 1
+agents: 1
+image: rancher/k3s:v1.35.5-k3s1
+ports:
+  - port: 127.0.0.1:8888:30888
+    nodeFilters: ["server:0"]
+  - port: 127.0.0.1:8080:30080
+    nodeFilters: ["server:0"]
+  - port: 127.0.0.1:8081:30081
+    nodeFilters: ["server:0"]
+options:
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters: ["server:*"]
+  kubeconfig:
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false
