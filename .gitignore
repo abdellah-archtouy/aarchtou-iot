@@ -1,0 +1,7 @@
+.vagrant/
+.vagrant-arm64/
+.vagrant-x86-backup/
+p1/confs/token
+.local/
+p3/confs/env
+__pycache__/
