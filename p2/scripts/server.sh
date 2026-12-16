@@ -13,9 +13,10 @@ install -m 600 -o vagrant -g vagrant /etc/rancher/k3s/k3s.yaml /home/vagrant/.ku
 if ! grep -q '^# IoT SSH environment$' /home/vagrant/.bashrc; then
   sed -i '1i # IoT SSH environment\nexport PATH="/usr/local/bin:$PATH"\nexport KUBECONFIG=/home/vagrant/.kube/config' /home/vagrant/.bashrc
 fi
-kubectl apply -f /tmp/iot-p2/applications.yaml
+kubectl apply -f /tmp/iot-p2-applications.yaml
+timeout 240 bash -c 'until kubectl get deployment traefik -n kube-system >/dev/null 2>&1; do sleep 2; done'
 kubectl rollout status -n kube-system deployment/traefik --timeout=240s
 for app in app1 app2 app3; do
   kubectl rollout status -n apps deployment/$app --timeout=180s
 done
-rm -rf /tmp/iot-p2
+rm -f /tmp/iot-p2-applications.yaml

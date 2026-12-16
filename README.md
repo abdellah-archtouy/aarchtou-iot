@@ -42,3 +42,5 @@ GitLab setup changes the `playground` Argo CD Application to watch the local Git
 Scripts belong in each part's `scripts` directory and configuration belongs in `confs`. The scripts store tools, kubeconfig and generated credentials in the ignored `.local` directory at the project root. They select the `iot` cluster's kubeconfig without changing your default Kubernetes context.
 
 The check scripts create temporary workloads only where stated. Removing a K3d cluster deletes its local GitLab storage; export any repositories you want to keep before doing so.
+
+For a part-by-part explanation, read [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md). To stop the lab after testing while preserving its data, run `bash scripts/cleanup.sh`.

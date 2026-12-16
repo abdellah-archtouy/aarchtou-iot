@@ -26,50 +26,52 @@ def main():
             return json.loads(payload) if payload else None
 
     try:
-        project = api('GET', '/projects/' + urllib.parse.quote(PROJECT, safe=''))
-    except urllib.error.HTTPError as error:
-        if error.code != 404:
-            raise
-        project = api('POST', '/projects', {'name': 'aarchtou-iot', 'path': 'aarchtou-iot',
-                                           'visibility': 'public', 'initialize_with_readme': True,
-                                           'default_branch': 'main'})
-    project_id = project['id']
-    actions = []
-    if mode == 'seed':
-        for name in ('deployment.yaml', 'service.yaml'):
-            content = (ROOT / 'p3/confs/app' / name).read_text()
-            path = 'manifests/' + name
-            try:
-                existing = api('GET', f'/projects/{project_id}/repository/files/' + urllib.parse.quote(path, safe='') + '?ref=main')
-            except urllib.error.HTTPError as error:
-                if error.code != 404:
-                    raise
-                existing = None
-            if existing is not None:
-                # Do not reset an existing version when rerunning setup.
-                continue
-            actions.append({'action': 'create', 'file_path': path, 'content': content})
-        message = 'Add Kubernetes playground manifests'
-    elif mode in ('v1', 'v2'):
-        path = 'manifests/deployment.yaml'
-        import base64
-        file = api('GET', f'/projects/{project_id}/repository/files/' + urllib.parse.quote(path, safe='') + '?ref=main')
-        content = base64.b64decode(file['content']).decode()
-        updated = re.sub(r'wil42/playground:v[12]', 'wil42/playground:' + mode, content)
-        if updated != content:
-            actions.append({'action': 'update', 'file_path': path, 'content': updated,
-                            'last_commit_id': file['last_commit_id']})
-        message = 'Deploy playground ' + mode
-    else:
-        raise ValueError('Expected seed, v1 or v2')
-    if actions:
-        commit = api('POST', f'/projects/{project_id}/repository/commits',
-                     {'branch': 'main', 'commit_message': message, 'actions': actions})
-        print('GitLab commit:', commit['short_id'], message)
-    else:
-        print('GitLab repository already has the requested configuration.')
-    # Revoke the temporary token used for this operation.
-    api('DELETE', '/personal_access_tokens/self')
+        try:
+            project = api('GET', '/projects/' + urllib.parse.quote(PROJECT, safe=''))
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+            project = api('POST', '/projects', {'name': 'aarchtou-iot', 'path': 'aarchtou-iot',
+                                               'visibility': 'public', 'initialize_with_readme': True,
+                                               'default_branch': 'main'})
+        project_id = project['id']
+        actions = []
+        if mode == 'seed':
+            for name in ('deployment.yaml', 'service.yaml'):
+                content = (ROOT / 'p3/confs/app' / name).read_text()
+                path = 'manifests/' + name
+                try:
+                    existing = api('GET', f'/projects/{project_id}/repository/files/' + urllib.parse.quote(path, safe='') + '?ref=main')
+                except urllib.error.HTTPError as error:
+                    if error.code != 404:
+                        raise
+                    existing = None
+                if existing is not None:
+                    # Do not reset an existing version when rerunning setup.
+                    continue
+                actions.append({'action': 'create', 'file_path': path, 'content': content})
+            message = 'Add Kubernetes playground manifests'
+        elif mode in ('v1', 'v2'):
+            path = 'manifests/deployment.yaml'
+            import base64
+            file = api('GET', f'/projects/{project_id}/repository/files/' + urllib.parse.quote(path, safe='') + '?ref=main')
+            content = base64.b64decode(file['content']).decode()
+            updated = re.sub(r'wil42/playground:v[12]', 'wil42/playground:' + mode, content)
+            if updated != content:
+                actions.append({'action': 'update', 'file_path': path, 'content': updated,
+                                'last_commit_id': file['last_commit_id']})
+            message = 'Deploy playground ' + mode
+        else:
+            raise ValueError('Expected seed, v1 or v2')
+        if actions:
+            commit = api('POST', f'/projects/{project_id}/repository/commits',
+                         {'branch': 'main', 'commit_message': message, 'actions': actions})
+            print('GitLab commit:', commit['short_id'], message)
+        else:
+            print('GitLab repository already has the requested configuration.')
+    finally:
+        # Revoke even when project creation or a commit fails.
+        api('DELETE', '/personal_access_tokens/self')
 
 
 if __name__ == '__main__':

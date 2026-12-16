@@ -11,7 +11,7 @@ Vagrant.configure("2") do |config|
       vb.cpus = 1
       vb.memory = 1024
     end
-    server.vm.provision "file", source: "confs/", destination: "/tmp/iot-p2"
+    server.vm.provision "file", source: "confs/applications.yaml", destination: "/tmp/iot-p2-applications.yaml"
     server.vm.provision "shell", path: "scripts/server.sh"
   end
 end

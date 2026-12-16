@@ -5,6 +5,9 @@ command -v k3d >/dev/null || { echo 'Run p3/scripts/install.sh first.' >&2; exit
 docker info >/dev/null
 if ! k3d cluster list -o json | python3 -c 'import json,sys; sys.exit(0 if any(c["name"]=="iot" for c in json.load(sys.stdin)) else 1)'; then
   k3d cluster create --config "$IOT_ROOT/p3/confs/cluster.yaml"
+else
+  # Cleanup stops the cluster while retaining its volumes; restart it here.
+  k3d cluster start iot --timeout 180s
 fi
 k3d kubeconfig get iot > "$KUBECONFIG"
 chmod 600 "$KUBECONFIG"
