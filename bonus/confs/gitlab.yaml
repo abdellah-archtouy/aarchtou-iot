@@ -54,6 +54,8 @@ spec:
                 nginx['listen_port'] = 8080
                 nginx['listen_https'] = false
                 letsencrypt['enable'] = false
+                # Puma's default TCP port is 8080, which nginx uses here.
+                puma['port'] = 8090
                 puma['worker_processes'] = 0
                 puma['min_threads'] = 1
                 puma['max_threads'] = 4
@@ -65,6 +67,8 @@ spec:
                 gitlab_kas['enable'] = false
                 registry['enable'] = false
                 gitlab_rails['initial_root_password'] = ENV['GITLAB_ROOT_PASSWORD']
+                # Health endpoints answer only allowed IPs; probes come from the pod network.
+                gitlab_rails['monitoring_whitelist'] = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
           resources:
             requests:
               cpu: 500m
